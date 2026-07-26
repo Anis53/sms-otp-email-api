@@ -1,0 +1,27 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - echo "Installing Terraform"
+      - curl -o terraform.zip https://releases.hashicorp.com/terraform/1.6.6/terraform_1.6.6_linux_amd64.zip
+      - unzip terraform.zip -d /usr/local/bin
+  pre_build:
+    commands:
+      - cd terraform
+      - terraform init -input=false
+      - terraform validate
+  build:
+    commands:
+      - terraform plan -out=tfplan -input=false
+      - terraform apply -auto-approve tfplan
+  post_build:
+    commands:
+      - echo "Deployment finished on $(date)"
+      - aws lambda invoke --function-name sms-otp-email-api-generate-otp /tmp/out.json || true
+
+artifacts:
+  files:
+    - terraform/**/*
